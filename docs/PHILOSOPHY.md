@@ -8,7 +8,7 @@ things can go wrong, and both are worse than not shipping. The first is a backdr
 scroll, holds a core while nothing moves, or drains a phone. The second is a physics claim that is not true. The project's
 whole reason to exist beside the many ripple effects on the web is that its waves are the real linear water waves, solved
 exactly and checked against an independent reference. A number that was nudged to pass makes the claim false, and a false
-claim is the product failing. Pre-code: the laws are settled, the mechanisms that will embody them are described in
+claim is the product failing. The laws are settled; the mechanisms that embody them are described in
 `docs/DESIGN.md`.
 
 <the-oracle>

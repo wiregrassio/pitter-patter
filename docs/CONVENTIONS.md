@@ -1,8 +1,7 @@
 # Conventions
 
 Repository, code, test, and documentation conventions. Not the design law (that is `docs/PHILOSOPHY.md`), but review
-enforces them all the same. Pre-code: these are set by decision, not extracted from code. Items tagged `[PROPOSED]` are the
-builder's to settle and then record here without the tag.
+enforces them all the same. Set by decision and, since phase 1, by the code.
 
 <layout>
 
@@ -10,11 +9,11 @@ builder's to settle and then record here without the tag.
 
 | Path | Holds |
 |---|---|
-| `docs/` | The six design documents. |
-| `[PROPOSED]` `solver/` | The Rust crate that becomes the WebAssembly module. |
-| `[PROPOSED]` `web/` | The element: worker glue, renderer, shaders, the demo page's source. |
-| `[PROPOSED]` `test/` | The Python runner and the check scripts. `test/out/` is generated and ignored. |
-| `[PROPOSED]` `build.py` | Compiles the solver, embeds it, writes `dist/`. `dist/` is generated and ignored. |
+| `docs/` | The six design documents and the decision log. |
+| `solver/` | The Rust crate that becomes the WebAssembly module. |
+| `web/` | The page: the solver's wrapper, worker glue, camera, renderer and shaders, controls. |
+| `test/` | The Python runner, the check scripts, the two test hooks, and the JavaScript baseline solver. `test/out/` is generated and ignored. |
+| `build.py` | Compiles the solver, embeds it, writes `dist/`. `dist/` is generated and ignored. |
 
 Every directory has a `CLAUDE.md` that maps it, written when the directory is created.
 
@@ -28,11 +27,11 @@ Every directory has a `CLAUDE.md` that maps it, written when the directory is cr
 - **Build environments run in Docker.** Rust is not installed on the host and is not to be. The solver is compiled in an
   official Rust container at a pinned image tag, with the repo mounted, so a measured number names its compiler by commit.
   Any other build tool that is not already on the host runs the same way.
-- **Page:** plain JavaScript modules and GLSL. No TypeScript, no bundler, no framework, no package manager.
+- **Page:** plain JavaScript files, joined by the build into one script, and GLSL. No TypeScript, no bundler, no framework, no package manager.
 - **Build and test:** Python 3 standard library and headless Chrome. The oracle alone needs numpy.
 - **No Node on the build machine, and none is to be installed.** Anything that seems to need it needs a different plan.
 - **Nothing is installed on the host without the owner's go-ahead.** A container image is not a host install.
-- **Gates** `[PROPOSED]`: `cargo fmt --check`, `cargo clippy -- -D warnings`, the build, the full test
+- **Gates:** the dash scan, `cargo fmt --check`, `cargo clippy -- -D warnings` (all three run by `build.py`), and the full test
   run. All must pass before a change is called done.
 
 </tooling>
@@ -95,6 +94,7 @@ Every directory has a `CLAUDE.md` that maps it, written when the directory is cr
 | `docs/OPERATION.md` | Build, use, and every measured number. |
 | `docs/BACKLOG.md` | Phases, open decisions, limits, deferred work, defects. Where open work starts. |
 | `docs/CONVENTIONS.md` | This file. |
+| `docs/DECISIONS.md` | The builder's decision log: the question answered, what was assumed, what would flip it. |
 
 A fact has one home. `[PROPOSED]` marks a guess and is removed in the same change that makes it real. Light-XML section
 tags, shortest-complete prose, real paths.

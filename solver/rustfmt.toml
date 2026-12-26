@@ -1,0 +1,2 @@
+# Defaults, pinned: `cargo fmt --check` is a build gate.
+edition = "2024"

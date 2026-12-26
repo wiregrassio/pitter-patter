@@ -1,8 +1,8 @@
 # Design
 
-Mechanism and rationale. Pre-code: the water, the hit, randomness, walls, the split, and the pillar picture are described
-as they work in the private JavaScript prototype the product is ported from; what the product adds or changes is tagged
-`[PROPOSED]`, and each open choice has an entry in `docs/BACKLOG.md`. Laws are `docs/PHILOSOPHY.md` by number. The contract
+Mechanism and rationale, as built at the end of phase 1: the walled tank, rain, and the press, a port of the private
+JavaScript prototype with nothing added. What later phases add or change is tagged `[PROPOSED]`, and each open choice has
+an entry in `docs/BACKLOG.md`. Laws are `docs/PHILOSOPHY.md` by number. The contract
 surface is `docs/INTERFACE.md`.
 
 <the-water>
@@ -96,10 +96,26 @@ recommendation is to delete them once wrap passes its checks, since two boundary
 | Worker glue | the solver, the rain stream, the step clock, sleep | the DOM, the look |
 | Page | settings, pointer, block-averaged heights and velocities, the renderer | `a` and `phi` |
 
-`[PROPOSED]` The solver is a Rust crate compiled to WebAssembly: `no_std`, no dependencies, exporting plain functions over
-numbers and pointers into its own memory, with no binding generator. It runs in a worker started from a Blob, so the built
-file opens from disk. The worker reads results straight out of the module's memory. Rain's seeded draws live with the
-solver or the glue, whichever keeps the exported verb set smaller; decide when porting.
+The solver is a Rust crate compiled to WebAssembly (`solver/`): `no_std`, no dependencies, no allocator, exporting eight
+plain functions over numbers and pointers into its own memory, with no binding generator. All its state is one zeroed
+static, sized at compile time. It runs in a worker started from a Blob, with the module embedded in the page as base64,
+so the built file opens from disk. The worker reads results straight out of the module's memory.
+
+Rain's seeded draws, the press, and sleep live in the worker glue (`web/world.js`), not the solver. That kept the
+solver's verbs to `tune`, `hit`, `step`, `wall`, `still`, and `read`, and it is law 2 taken literally: the solver does
+not know what a raindrop is. `step` advances the modes and `wall` makes the walls, as two verbs, so the periodic box can
+be checked with walls off and phase 2 can drop walls by no longer calling one.
+
+**The module's only imports are seven functions of the host's `Math`.** `core` has no square root, exponential, or
+trigonometry, and the crate may depend on nothing. Importing them adds no code, keeps them out of the step (they are
+called when tuning and when placing a hit), and has a second use: the per-mode multipliers are computed by the same
+functions, in the same order, as the prototype's, so the two fields can be compared bit for bit, and they agree.
+
+**Two numbers at a time.** Every hot loop (the transform's butterflies, the per-mode update) is written once over a lane
+type that is a pair of `f64` under WebAssembly's 128-bit vectors and a single `f64` without (`solver/src/lane.rs`). Each
+lane rounds as a lone `f64` would, so the vector build and the scalar build produce the same field to the last bit. The
+product is the vector build. Letting the compiler vectorise the scalar loops by itself was measured and was slower than
+not vectorising at all (`docs/OPERATION.md`).
 
 What crosses to the page is a reading: per pillar, the mean height of its block of nodes, and vertical velocity from two
 consecutive readings. The picture is built from that and nothing else (law 3).
@@ -122,13 +138,18 @@ Pillars on a square grid seen from a fixed isometric angle. Per pillar:
 - **Colour** is the uncapped vertical velocity: rising blue, falling amber, strength and sensitivity from the colour
   setting. `[PROPOSED]` product default is mono (colour 0); colour is the option.
 
-`[PROPOSED]` The product draws with WebGL2, written by hand: every pillar an instance in one draw call, heights and tints
-in a small texture updated per frame, edges drawn in the shader. No engine. A fallback renderer is undecided and not part
-of the first build (`docs/BACKLOG.md`). The reason to leave Canvas 2D: drawn in painter's order it holds 60 frames a second
-to 64 rows and is at its limit at 128 (`docs/OPERATION.md`).
+The picture is drawn with WebGL2, written by hand (`web/render.js`): every pillar an instance in one draw call, heights
+and tones in a small texture replaced each frame, edges drawn in the shader. No engine. A pillar is one outline slid up
+the screen: the upper half of its footprint's silhouette rides at the pillar's height, the lower half stays on the floor,
+and the fill between them hides what stands behind. Pillars are drawn from the back, a diagonal at a time, so there is no
+depth buffer. A line is a strip one pixel wider than itself; the fragment's distance from the line's centre gives its
+coverage, capped so a line thinner than a pixel never covers one whole. Height, brightness, and tone per pillar are
+computed on the page exactly as the prototype computed them, and the same numbers come out (`t21`). A fallback renderer
+is undecided and not built (`docs/BACKLOG.md`). The reason to leave Canvas 2D: drawn in painter's order it was at its
+limit at 128 rows (`docs/OPERATION.md`).
 
-`[PROPOSED]` The camera and the frame loop are the project's own. The maths needed is one parallel projection and its
-inverse on a plane.
+The camera and the frame loop are the project's own (`web/camera.js`, `web/page.js`). The camera is one parallel
+projection and its inverse on a level plane. The frame loop runs only while there is something to do.
 
 </the-picture>
 
@@ -154,12 +175,15 @@ one frame more), and how a touch that scrolls the page relates to a wake. Each i
 Three kinds of claim, three kinds of check.
 
 **Physics against the oracle** (law 1). The oracle is an independent solver in Python with numpy. It is not in this
-repository yet (`docs/BACKLOG.md`, Open decisions).
+repository yet (`docs/BACKLOG.md`, Open decisions); the runner is told where its reference fields are by a local file,
+and a check without them reports that it did not run. `t01` and `t05` drive the solver alone, on a document with none of
+the page's code. Energy is summed by the check from the field, with the check's own transform.
 
 | Check | Pass |
 |---|---|
 | `t01` Frequency of single waves, 0.85 to 50 cm, and at other gravities and depths | within 0.1 percent of the oracle or the formula |
-| `t02` One 5 mm drop at (0.3, 0.62), full field after 1 s and 2 s, bounce 0, 0.5, 1 | within 1 percent rms of the oracle's field |
+| `t02` One 5 mm drop at (0.3, 0.62), full field after 1 s and 2 s, bounce 0, 0.5, 1, through the page's worker | within 1 percent rms of the oracle's field |
+| `s02` The same drop, the solver alone, driven through its exports | within 1 percent rms of the oracle's field |
 | `t05` Bounce 1, no losses, 10 s | energy within 0.1 percent, volume within 1e-6 of the drop's dent |
 | `t05` Damping time constant 2 s, after 2 s | energy at `e^-2` of the start |
 | `t10` Drop size and timing | deviations as shown match as drawn, within 5 percent |
@@ -178,6 +202,14 @@ Run in headless Chrome by a Python runner; there is no Node on the build machine
 **The look** (`t20`): pictures, judged by the owner's eye. A different rasteriser will not match the prototype pixel for
 pixel, so parity of the picture is a human verdict on side-by-side shots, never a pixel diff the builder can tune toward.
 
-The solver is also tested without a page: the same WebAssembly bytes, driven directly, against the same oracle fields.
+**Parity with the prototype** (`t21`). One script runs unchanged on the prototype's page and on the product's, with the
+same seed, and the runner compares what each handed its picture for every pillar: height in mm, height on screen, tone.
+Pass is no tone differing and no height differing by 0.001 mm. This is not a physics check (the oracle is that); it is
+the evidence that the port changed nothing.
+
+**Step time** (`b01`, `b02`) is measured, not passed or failed: the solver alone, and inside the page's worker.
+
+Every check runs against three builds of the solver: the product, the same Rust without vectors, and a JavaScript
+baseline behind the same eight verbs (`test/baseline/`). The last two exist to be measured against.
 
 </verification>

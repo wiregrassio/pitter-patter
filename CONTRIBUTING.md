@@ -1,7 +1,6 @@
 # Contributing
 
-Pre-code. This states what any change must respect; exact commands arrive with the code and are kept in
-`docs/OPERATION.md`.
+What any change must respect. Exact commands are in `docs/OPERATION.md`.
 
 ## The rules that decide a review
 
@@ -21,7 +20,8 @@ Python and headless Chrome for build and test, no Node. No em or en dashes anywh
 
 ## What a change must not break
 
-- Every check in `docs/DESIGN.md`, Verification, passes with its stated threshold.
+- Every check in `docs/DESIGN.md`, Verification, passes with its stated threshold, on all three builds of the solver
+  (`python3 test/run.py`, then `--solver scalar`, then `--solver js`).
 - Still water takes zero steps and zero draws.
 
 ## Tests
