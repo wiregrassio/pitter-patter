@@ -301,7 +301,8 @@ Format: **Question** (as the builder read it). **Chose.** **Assumed** (unstated 
 - **Consequence for the checks:** the page no longer opens still, so the page checks set their own start (rain off, 32
   rows, cap 50 mm, scale 10, colour 100, still water) and measure what they measured before. `t13` now says "with the
   rain off" where it said "at its default".
-- **Not measured:** how a phone carries 256 rows with rain as the opening state.
-- **Flips if:** phones struggle; then the opening row count drops and the rest stays.
+- **On a phone (owner's reading, 2026-12-28):** an iPhone 15 Pro showed about 5 to 5.2 ms a step and about 1 ms a draw
+  on the page's own readout, level with the laptop or slightly ahead. One device, read by eye.
+- **Flips if:** slower phones struggle; then the opening row count drops and the rest stays.
 
 </log>

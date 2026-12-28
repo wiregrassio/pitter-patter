@@ -249,7 +249,12 @@ draw 2.76 to 3.02 ms on the page side. At 32 rows in the same runs one step read
 worker times rises with the rows drawn; why is not measured. The draw here is about twice the 1.26 ms the 512 tank
 showed at 256 rows in its single run; that is not explained either.
 
-### Small tanks
+### On a phone
+
+The owner's reading on 2026-12-28, from the page's own readout on the published demo: an iPhone 15 Pro at about 5 to 5.2
+ms a step and about 1 ms a draw, level with the laptop or slightly ahead. One device, read by eye, settings not noted.
+
+## Small tanks
 
 `--tank 16` and `--tank 32` (boxes of 32 and 64), same machine, browser and method, one run each on 2026-12-26. The
 solver alone: 0.01 ms a step at 16 nodes and 0.05 ms at 32 (`b01`; the 16 node figure is at the limit of the browser's
