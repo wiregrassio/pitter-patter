@@ -4,6 +4,10 @@ Rain on water, for the back of a web page. A field of pillars that rises and fal
 rings spread, long waves outrun short ones, and fine ripples race ahead on surface tension, because the waves are solved
 from the actual equations and not faked.
 
+**[See it run](https://wiregrassio.github.io/pitter-patter/)** (one self-contained page, built from this repository at v1.0.0).
+
+![Rain on a 32 by 32 field of pillars](docs/rain.png)
+
 **Status: phase 1 of 4.** The water runs: a 1 m tank with walls, rain, and a press, as one page that opens from disk,
 drawn at anything from 16 by 16 pillars to one pillar for each of the solver's 65,536 nodes. The
 solver is Rust compiled to WebAssembly and the picture is hand-written WebGL2, ported from an earlier JavaScript

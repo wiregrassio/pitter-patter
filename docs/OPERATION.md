@@ -47,6 +47,15 @@ about 7 s. Without it they report `NOT RUN`, which is not a pass.
 
 </test>
 
+<demo>
+
+## The demo page
+
+The `gh-pages` branch holds one file: `dist/pitter-patter.html` as `index.html`, served by GitHub Pages. It is put there
+by hand after a build; nothing rebuilds it on a push.
+
+</demo>
+
 <use>
 
 ## Use

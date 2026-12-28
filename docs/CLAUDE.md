@@ -16,6 +16,7 @@ it, the open work, and the decisions made while building. Phase 1 (parity with t
 | `CONVENTIONS.md` | Layout, tooling (Rust to WebAssembly, plain JavaScript, Python and headless Chrome, no Node), naming, code style, test rules, git. |
 | `OPERATION.md` | Build, test, use, requirements, and every measured number with its conditions. |
 | `BACKLOG.md` | **Start here for work.** Phases 0 to 4 with their done-when and status, open decisions, design limits, deferred work, defects. |
+| `rain.png` | The picture in `README.md`: rain at 32 rows, from check `t20`. |
 | `DECISIONS.md` | The decision log for phases 0 and 1 and what followed: each entry states the question answered, what was assumed, and what would flip it. Append only. |
 </files>
 
