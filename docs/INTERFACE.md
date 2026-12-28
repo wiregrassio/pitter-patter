@@ -90,24 +90,24 @@ diameter at a given place) and `dump` (answers with copies of `a` and `phi`).
 
 ## Controls
 
-`web/page.html`, `web/page.js`. Ranges and defaults are the prototype's, as the owner last set them. The page keeps its
+`web/page.html`, `web/page.js`. Ranges are the prototype's; the defaults are the owner's (`docs/DECISIONS.md`, D30). The page keeps its
 settings in the address after `#`, so a reload or a shared link restores them; `seed` in the address fixes the rain.
 
 | Control | Range | Default | Reaches the water |
 |---|---|---|---|
-| rows | 16, 32, 64, 128, 256 | 32 | no |
+| rows | 16, 32, 64, 128, 256 | 256 | no |
 | wall bounce | 0 to 1, step 0.05 | 0.5 | yes |
-| rain | on, off | off | yes |
+| rain | on, off | on | yes |
 | drops | 0.25, 0.5, 1, 2, 5, 10, 20, 50, 100 per second | 2 | yes |
 | drop size | 2.5 to 25 mm | 5 | yes |
 | size spread, timing spread | 0 to 50 percent of the mean, shown as the real deviation in mm and seconds | 30 | yes |
 | stiffness | 10 to 100 percent | 100 | yes |
 | damping | none, 50, 20, 10, 5, 2, 1, 0.5 s | 5 | yes |
 | still the water | button | | yes |
-| max displace | 5 to 100 mm | 50 | no |
-| scale | 1 to 25 times | 10 | no |
+| max displace | 5 to 100 mm | 25 | no |
+| scale | 1 to 25 times | 25 | no |
 | shimmer | 0 to 200 percent | 100 | no |
-| colour | 0 to 200 percent | 100 | no |
+| colour | 0 to 200 percent | 0 | no |
 | line, gap | 1 to 10, 0 to 40 percent of pitch | 6, 20 | no |
 | theme | dark, light | dark | no |
 | reset | button | | yes |

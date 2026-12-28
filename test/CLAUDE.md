@@ -40,6 +40,8 @@ The checks. Each is a script that runs in headless Chrome and reports lines of t
 - **A check's truth comes from outside the code under test:** the oracle, a formula written out in the check, a count of
   real frames. `t05` sums energy itself and does not ask the solver.
 - **A check whose oracle fields are missing reports `NOT RUN`.** That is not a pass. `python3 test/oracle/fields.py` makes them.
+- **Page checks start from their own settings, not the page's defaults:** rain off, 32 rows, 50 mm cap, scale 10, full
+  colour, still water (`lib_page.js`). A check that wants otherwise sets it.
 - **Timed checks run alone** (`t12`, `b01`, `b02`, `b03`): the runner runs them one at a time after the rest. One run is not a
   distribution; repeat before writing a number down.
 - **A bare check gets the solver and nothing else of the product.** Do not reach for page code from `t01`, `t05`, `s02`.

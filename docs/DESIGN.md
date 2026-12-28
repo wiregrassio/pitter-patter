@@ -194,7 +194,7 @@ the page's code. Energy is summed by the check from the field, with the check's 
 |---|---|
 | `t11` Every control at both ends with rain falling, then all at their top | every value finite, every pillar within 0 to twice the cap |
 | `t12` 100 drops a second of 5 mm, at 32 and 64 rows | 60 steps and 60 frames a second; 128 rows measured and reported |
-| `t13` Everything at its default | opens flat at sea level; no steps and no draws while still |
+| `t13` Rain off, water stilled | flat at sea level; no steps and no draws while still |
 | `t14` Press, drag, release, two pointers, a press off the field | the dimple follows each pointer and the water settles flat (phase 1; replaced in phase 3) |
 
 Run in headless Chrome by a Python runner; there is no Node on the build machine.

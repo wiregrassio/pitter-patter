@@ -121,7 +121,7 @@ on screen, and tone index were **identical for every pillar**: largest differenc
 | Check | Result |
 |---|---|
 | `t11` every control at both ends with rain, then all at their top for 10 s, 29 cases | all finite, every pillar within 0 to twice the cap |
-| `t13` opens flat and asleep | 1 draw and 0 steps on opening; 0 and 0 over the next 3 s |
+| `t13` flat and asleep with the rain off | 0 draws and 0 steps over 3 s once stilled |
 | `t14` press, drag, release, two fingers (synthetic pointer events) | dimple 2.890 mm at the finger (meant 3 mm); follows the drag; 2.907 and 2.901 mm under two fingers; 2.346 mm out 0.05 s after release, 0.329 mm at 0.2 s, 0.0000 mm at 15 s; a press off the tank moves nothing |
 
 These match the prototype's recorded figures digit for digit.

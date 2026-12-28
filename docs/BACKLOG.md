@@ -183,7 +183,7 @@ The grid size is a build option today (`build.py --tank`, any power of two from 
 **Native resolution.** Tried and settled by the owner on 2026-12-26 (`docs/OPERATION.md`, Larger tanks). The product
 stays a 256 tank drawn at up to 256 rows: a 512 tank at 512 rows stutters on a laptop (50 frames a second), and 1024
 runs at a quarter speed. What the owner saw, by rows: 16 and 32 read as pillars and are the stylised looks, 32 the
-default and the pick for a page backdrop; 64 is the least liked, neither stylised nor detailed, kept so the control has
+pick for a page backdrop; 64 is the least liked, neither stylised nor detailed, kept so the control has
 no gap; from 128 up the picture reads as a surface, and 256 is the pick for detail. Since pillars at 256 already read
 as a mesh and hold 60 frames a second, a mesh renderer is not needed. A wrapped field has no margin, so a wrapped 512
 field would cost about what the walled 256 tank costs today.

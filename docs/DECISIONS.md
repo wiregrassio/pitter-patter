@@ -293,5 +293,15 @@ Format: **Question** (as the builder read it). **Chose.** **Assumed** (unstated 
 - **Lost:** nothing now holds the three solver builds to the same bits, or the picture's numbers to the prototype's.
   Both held when last measured (`docs/OPERATION.md`). Earlier entries that name those checks describe the build as it
   was.
+## D30. The page opens raining, at full detail, in mono (owner)
+
+- **Question:** what should a first visitor see?
+- **Chose (owner, 2026-12-28):** rain on, 256 rows, cap 25 mm, scale 25, colour 0. The rest as before. The owner found
+  this the most approachable start.
+- **Consequence for the checks:** the page no longer opens still, so the page checks set their own start (rain off, 32
+  rows, cap 50 mm, scale 10, colour 100, still water) and measure what they measured before. `t13` now says "with the
+  rain off" where it said "at its default".
+- **Not measured:** how a phone carries 256 rows with rain as the opening state.
+- **Flips if:** phones struggle; then the opening row count drops and the rest stays.
 
 </log>

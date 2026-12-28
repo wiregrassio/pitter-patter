@@ -10,10 +10,10 @@
 
 /* ---------- settings ---------- */
 const DEFAULTS = {
-  rows: Math.min(32, TANK), wall: 0.5,
-  rain: 2, wet: "off", drop: 5, dspread: 30, gspread: 30,
-  stiff: 100, damp: 5, cap: 50,
-  scale: 10, shimmer: 100, tint: 100, line: 6, gap: 20, theme: "dark",
+  rows: Math.min(256, TANK), wall: 0.5,
+  rain: 2, wet: "on", drop: 5, dspread: 30, gspread: 30,
+  stiff: 100, damp: 5, cap: 25,
+  scale: 25, shimmer: 100, tint: 0, line: 6, gap: 20, theme: "dark",
 };
 const UNIT = { stiff: "%", rain: " /s", drop: " mm", cap: " mm", scale: " x", shimmer: "%", tint: "%", line: "% pitch", gap: "% pitch" };
 const PHYSICAL = ["rain", "drop", "dspread", "gspread", "stiff", "damp", "wall"];      // what the worker is told; the rest is picture
