@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitter-Patter: rain on a tank of water</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --plate:#08090a; --hi:#d0d6e0; --edge:#5b5d64; --mid:#3e3e44; --lo:#29292d; --muted:#8a8c95; }
+  :root[data-theme="light"] { color-scheme: light; --plate:#ffffff; --hi:#232327; --edge:#a4a4ac; --mid:#c3c3c9; --lo:#e0e0e4; --muted:#6f6f78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; display: flex; background: var(--plate); color: var(--hi); font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  #view { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; }
+  #stage { margin: auto; flex: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #bar { flex: none; width: 330px; overflow-y: auto; padding: 14px 18px; border-left: 1px solid var(--lo); }
+  #read { display: block; color: var(--muted); padding-bottom: 10px; }
+  details { border-top: 1px solid var(--lo); }
+  summary { padding: 3px 0; cursor: pointer; color: var(--hi); }
+  .knobs { display: flex; flex-direction: column; gap: 5px; padding-bottom: 10px; }
+  label { display: grid; grid-template-columns: 98px 1fr 84px; gap: 8px; align-items: center; color: var(--muted); }
+  label input { width: 100%; min-width: 0; margin: 0; accent-color: var(--hi); }
+  label output { text-align: right; white-space: nowrap; color: var(--hi); font-variant-numeric: tabular-nums; }
+  .row { display: flex; gap: 6px; margin-top: 3px; }
+  button { flex: 1; font: inherit; height: 27px; padding: 0 2px; border: 1px solid var(--mid); border-radius: 7px; background: none; color: var(--hi); cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--hi); color: var(--plate); }
+  @media (max-width: 640px) { body { flex-direction: column; } #bar { width: auto; max-height: 45vh; border-left: 0; border-top: 1px solid var(--lo); } }
+</style>
+</head>
+<body>
+<div id="view"><div id="stage" role="img" aria-label="A one metre tank of water, drawn as pillars and rippled by rain. Press and drag to push the water down."><canvas id="c"></canvas></div></div>
+<div id="bar">
+  <span id="read"></span>
+  <details open><summary>arena: 1000 x 1000 mm</summary><div class="knobs">
+    <label>rows <input id="rows" type="range" min="0" max="3" step="1"><output></output></label>
+    <label>wall bounce <input id="wall" type="range" min="0" max="1" step="0.05"><output></output></label>
+  </div></details>
+  <details open><summary>rain</summary><div class="knobs">
+    <div class="row"><button id="wet"></button></div>
+    <label>drops <input id="rain" type="range" min="0" max="8" step="1"><output></output></label>
+    <label>drop size <input id="drop" type="range" min="2.5" max="25" step="0.5"><output></output></label>
+    <label>size spread <input id="dspread" type="range" min="0" max="50" step="5"><output></output></label>
+    <label>timing spread <input id="gspread" type="range" min="0" max="50" step="5"><output></output></label>
+  </div></details>
+  <details open><summary>water</summary><div class="knobs">
+    <label>stiffness <input id="stiff" type="range" min="10" max="100" step="10"><output></output></label>
+    <label>damping <input id="damp" type="range" min="0" max="7" step="1"><output></output></label>
+    <div class="row"><button id="calm">still the water</button></div>
+  </div></details>
+  <details open><summary>visualize</summary><div class="knobs">
+    <label>max displace <input id="cap" type="range" min="5" max="100" step="5"><output></output></label>
+    <label>scale <input id="scale" type="range" min="1" max="25" step="1"><output></output></label>
+    <label>shimmer <input id="shimmer" type="range" min="0" max="200" step="10"><output></output></label>
+    <label>colour <input id="tint" type="range" min="0" max="200" step="10"><output></output></label>
+    <label>line <input id="line" type="range" min="1" max="10" step="1"><output></output></label>
+    <label>gap <input id="gap" type="range" min="0" max="40" step="5"><output></output></label>
+    <div class="row"><button id="theme"></button><button id="reset">reset</button></div>
+  </div></details>
+</div>
+<script id="core" type="text/plain">const WASM = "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", TANK = 256;
+// The solver's bytes become a solver: its eight exports, and views of the three arrays in its memory. The module asks
+// its host for seven functions of Math and nothing else. WASM is the module, in base64, and TANK the nodes across its tank, both placed above this text
+// by the build.
+function solver() {
+  const NODES = TANK, BOX = 2 * NODES;                     // nodes across the tank (the build says how many), and across the box that holds it
+  const bytes = Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0));
+  const x = new WebAssembly.Instance(new WebAssembly.Module(bytes), { Math }).exports, at = x.field();
+  return {
+    nodes: NODES, box: BOX,
+    tune: x.tune, hit: x.hit, step: x.step, wall: x.wall, still: x.still, read: x.read,
+    a: new Float64Array(x.memory.buffer, at, BOX * BOX),                       // height above rest, m
+    phi: new Float64Array(x.memory.buffer, at + 8 * BOX * BOX, BOX * BOX),     // surface potential
+    heights: new Float32Array(x.memory.buffer, x.heights(), NODES * NODES),    // what read() fills, m
+  };
+}
+
+// The world around the water: rain, fingers, and sleep. Everything here chooses hits; none of it is in the solver, and
+// the solver does not know what a raindrop or a finger is. No DOM: this text runs in a Web Worker, below the solver.
+const RHO = 1000, SIGMA = 0.072, NU = 1e-6, DEPTH = 0.04;  // water: kg/m^3, N/m, m^2/s; and how deep it is, m
+const EARTH = 9.8, STEP = 1 / 60;                          // m/s^2 at stiffness 100%; seconds per step
+const FINGER = 0.025, DIMPLE = 0.003, EASE = 0.08;         // a press: its width (m), how far it pushes still water down (m), and the time it takes to bear down or let go (s)
+// rain drops/s; drop mm; dspread and gspread: spread of drop size and of the gap between drops, % of the mean; stiff % of Earth's gravity; damp decay time constant in s (0: none); wall bounce 0..1; calm: no rain whatever the rate.
+const SETTINGS = { rain: 0, drop: 5, dspread: 30, gspread: 30, stiff: 100, damp: 5, wall: 0.5, calm: false };
+
+function terminal(d) { return Math.max(0.1, 9.65 - 10.3 * Math.exp(-600 * d)); }      // m/s for a drop of diameter d in m, in Earth's air
+function drop(d, v, g) {                                   // a drop's momentum, and the width the impact spreads it over: half the crater radius its energy can dig
+  const m = RHO * Math.PI * d * d * d / 6, b = Math.PI * SIGMA, r2 = (Math.sqrt(b * b + Math.PI * RHO * g * m * v * v / 2) - b) / (Math.PI * RHO * g / 2);
+  return [m * v, Math.sqrt(r2) / 2];
+}
+function mulberry(seed) {                                  // one seeded stream for every random quantity, so a run can be repeated
+  let s = seed >>> 0;
+  return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+class Rain {
+  constructor(set, seed = 1) { this.set = set; this.stats = null; this.reseed(seed); }
+  reseed(seed) { this.seed = seed; this.rand = mulberry(seed); this.due = null; this.rate = 0; this.hits = []; }
+  // One rule for randomness: a Gaussian around the mean, redrawn if it lands more than 2 standard deviations out.
+  // spread is the standard deviation as a percent of the mean, at most 50, so nothing goes negative and the mean is exact.
+  gauss() { return Math.sqrt(-2 * Math.log(1 - this.rand())) * Math.cos(2 * Math.PI * this.rand()); }
+  draw(mean, spread, tag) {
+    let g; do g = this.gauss(); while (g > 2 || g < -2);
+    const v = mean * (1 + spread / 100 * g); if (this.stats) (this.stats[tag] ||= []).push(v); return v;
+  }
+  // A drop is a sphere of water falling at its own terminal velocity.
+  fall(d, x, y) { const [p, s] = drop(d, terminal(d), EARTH * this.set.stiff / 100); this.hits.push([x, y, p, s]); }
+  advance(dt) {                                            // one step: leaves hits as (x, y, momentum, width)
+    const set = this.set, rate = set.calm ? 0 : set.rain; this.hits.length = 0;
+    if (!rate) { this.due = null; return; }
+    if (this.due === null || rate !== this.rate) { this.due = this.rand() / rate; this.rate = rate; }
+    for (this.due -= dt; this.due <= 0; this.due += this.draw(1 / rate, set.gspread, "gap")) this.fall(this.draw(set.drop / 1000, set.dspread, "d"), this.rand(), this.rand());
+  }
+}
+
+class World {
+  constructor(seed = 1) {
+    this.set = { ...SETTINGS }; this.water = solver(); this.rain = new Rain(this.set, seed);
+    this.presses = new Map(); this.steps = 0; this.readAt = -9; this.rows = 0; this.quiet = 0; this.configure({});
+  }
+  configure(s) { const set = this.set; Object.assign(set, s); this.quiet = 0; this.water.tune(EARTH * set.stiff / 100, set.damp, set.wall, DEPTH, NU, STEP); }
+  // A press is a force, not a shape: each step it takes force x time off phi under the finger, exactly as a raindrop's
+  // kick does once. Held still, the water settles into a dimple DIMPLE deep; dragged, it leaves a wake; let go, the
+  // dimple springs back and rings out. The force scales with stiffness so the dimple is the same depth on any water.
+  press(id, x, y) { const p = this.presses.get(id); if (p) { p.x = x; p.y = y; p.on = true; } else this.presses.set(id, { x, y, lev: 0, on: true }); this.quiet = 0; }
+  lift(id) { const p = this.presses.get(id); if (p) p.on = false; }
+  reset(seed = this.rain.seed) { this.presses.clear(); this.rain.reseed(seed); this.water.still(); this.quiet = 0; this.readAt = -9; }
+  still() { this.water.still(); this.quiet = 0; }
+  // 0 each finger takes its push off phi   1 each drop landing takes its kick off phi   2 every mode advances exactly, with damping   3 the walls
+  step() {
+    const w = this.water, R = this.rain, force = RHO * EARTH * this.set.stiff / 100 * DIMPLE * 2 * Math.PI * FINGER * FINGER; R.advance(STEP);
+    for (const [id, p] of this.presses) {
+      p.lev += ((p.on ? 1 : 0) - p.lev) * (1 - Math.exp(-STEP / EASE));
+      if (!p.on && p.lev < 0.01) { this.presses.delete(id); continue; }
+      w.hit(p.x, p.y, force * p.lev * STEP, FINGER);
+    }
+    for (const h of R.hits) w.hit(h[0], h[1], h[2], Math.max(h[3], 1 / w.nodes));      // never narrower than one node: widened, momentum kept
+    w.step(); w.wall(); this.steps++;
+  }
+  // Heights above sea level in metres, at rows x rows: the mean of the last two steps, which removes the flicker of
+  // ripples too fast for the frame rate. Their difference is each pillar's vertical velocity, in m/s.
+  // Also decides whether anything is still happening.
+  read(rows) {
+    const N = rows * rows;
+    if (this.rows !== rows) { this.rows = rows; this.cur = new Float32Array(N); this.prev = new Float32Array(N); this.readAt = -9; }
+    const pair = this.steps - this.readAt === 1; if (this.steps !== this.readAt) [this.cur, this.prev] = [this.prev, this.cur];
+    const c = this.cur, p = this.prev, loud = this.water.read(rows), h = new Float32Array(N), v = new Float32Array(N), rate = 1 / STEP;
+    c.set(this.water.heights.subarray(0, N));
+    if (pair) for (let k = 0; k < N; k++) { h[k] = 0.5 * (c[k] + p[k]); v[k] = (c[k] - p[k]) * rate; } else h.set(c);
+    this.readAt = this.steps;
+    const busy = (this.set.rain > 0 && !this.set.calm) || this.presses.size > 0, was = this.quiet;
+    this.quiet = busy ? 0 : loud === 0 ? 240 : loud > 2e-7 ? 0 : Math.min(240, this.quiet + 1);      // flat water sleeps at once
+    if (this.quiet === 240 && was < 240) this.water.still();      // under 0.2 micrometres for 4 s: call it still
+    return { h, v, rows, active: this.quiet < 240, steps: this.steps };
+  }
+}
+
+if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
+  const world = new World(1);
+  const on = {
+    set: (m) => world.configure(m.set),
+    still: () => world.still(),
+    reset: (m) => world.reset(m.seed),
+    press: (m) => world.press(m.id, m.x, m.y),
+    lift: (m) => world.lift(m.id),
+    step: (m) => {                                         // advance n steps (0: only look) and answer with a reading
+      const t0 = performance.now(); for (let i = 0; i < m.n; i++) world.step();
+      const t1 = performance.now(), f = world.read(m.rows); f.t = "frame"; f.id = m.id; f.n = m.n; f.ms = m.n ? (t1 - t0) / m.n : 0;
+      self.postMessage(f, [f.h.buffer, f.v.buffer]);
+    },
+  };
+  
+  self.onmessage = (e) => on[e.data.t](e.data);
+}
+</script>
+<script>{
+const TANK = 256;
+// The camera: one parallel projection from the world onto the screen, and its inverse on a level plane. The world is
+// turned about the vertical, then seen from above at a slant, so depth across the ground is squashed by `squash` (the
+// sine of the camera's elevation) and height is squashed by its cosine. Nothing is nearer or farther: sizes do not
+// change with distance, which is why one footprint outline serves every pillar.
+function camera(turn, squash, scale) {
+  const c = Math.cos(turn), s = Math.sin(turn), lift = Math.sqrt(1 - squash * squash); let ox = 0, oy = 0;
+  const to = (x, y, z) => [ox + scale * (x * c - y * s), oy + scale * ((x * s + y * c) * squash - z * lift)];
+  return {
+    scale, rise: scale * lift,                             // screen units per world unit along the ground's axes, and per unit of height
+    to,
+    from(sx, sy, z) { const u = (sx - ox) / scale, v = ((sy - oy) / scale + z * lift) / squash; return [u * c + v * s, v * c - u * s]; },      // the point at height z under a screen point
+    centre(points, cx, cy) {                               // slide the view so the box around these world points is centred on (cx, cy)
+      ox = oy = 0; const at = points.map((p) => to(...p)), mid = (k) => (Math.min(...at.map((p) => p[k])) + Math.max(...at.map((p) => p[k]))) / 2;
+      [ox, oy] = [cx - mid(0), cy - mid(1)];
+    },
+  };
+}
+
+// The picture's machine: WebGL2, written by hand. Every pillar is one instance in one draw call. A pillar is a single
+// outline slid up the screen: the upper half of its footprint's silhouette rides at the pillar's height, the lower half
+// stays on the floor, and the fill between them hides whatever stands behind. Heights and tones arrive in a small
+// texture, one texel per pillar, replaced each frame. Edges are drawn in the shader: each line is a strip a pixel
+// wider than itself, and the fragment's distance from the line's centre decides how much of the pixel it covers.
+// Pillars are drawn from the back, so there is no depth buffer.
+const VERTEX = `#version 300 es
+in vec2 aPos, aOut, aBase, aCell;      // aPos: a point of the outline; aOut: which way is outward there; aBase: where the pillar stands; aCell: its texel
+in vec3 aWhat;                         // side of a line (-1 inner edge, +1 outer, 0 for a fill); 1 if the point rides at the pillar's height; kind
+uniform sampler2D uData, uRamp;
+uniform vec3 uPlate, uMid, uEdge;
+uniform vec2 uView;                    // the view's size in drawing units
+uniform float uPx, uHalf, uLids;       // device pixels per drawing unit; half a line's width in drawing units; whether creases are drawn
+flat out vec3 vColour; flat out float vFill, vHalf; out float vAcross;
+void main() {
+  vec2 d = texelFetch(uData, ivec2(aCell), 0).rg;                              // height on screen, and tone
+  int kind = int(aWhat.z), tone = int(d.g);
+  float reach = uHalf + 0.5 / uPx;
+  vec2 p = aBase + aPos - vec2(0.0, aWhat.y * d.r) + aOut * aWhat.x * reach;
+  vColour = kind == 0 ? uPlate : kind == 1 ? texelFetch(uRamp, ivec2(tone % 65, tone / 65), 0).rgb : kind == 2 ? uMid : uEdge;
+  vFill = kind == 0 ? 1.0 : 0.0; vHalf = uHalf * uPx; vAcross = aWhat.x * reach * uPx;
+  gl_Position = kind == 2 && uLids == 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(p.x / uView.x * 2.0 - 1.0, 1.0 - p.y / uView.y * 2.0, 0.0, 1.0);
+}`;
+const FRAGMENT = `#version 300 es
+precision highp float;
+flat in vec3 vColour; flat in float vFill, vHalf; in float vAcross;
+out vec4 colour;
+void main() {                          // a line narrower than a pixel never covers one whole
+  colour = vec4(vColour, vFill > 0.5 ? 1.0 : clamp(vHalf + 0.5 - abs(vAcross), 0.0, min(1.0, 2.0 * vHalf)));
+}`;
+
+function renderer(canvas) {
+  const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false });
+  if (!gl) throw new Error("pitter-patter: this browser has no WebGL2");
+  const compile = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error("pitter-patter: shader: " + gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram(); gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAGMENT)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("pitter-patter: shader: " + gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const A = (n) => gl.getAttribLocation(prog, n), U = (n) => gl.getUniformLocation(prog, n);
+  const texture = (unit, name) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.uniform1i(U(name), unit); return t; };
+  texture(0, "uData"); texture(1, "uRamp");
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+
+  // A mesh is points with their outward directions and what they are, plus one record per instance.
+  function mesh() {
+    const vao = gl.createVertexArray(), bufs = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()]; let count = 0, copies = 0;
+    return {
+      load(points, index, places) {                        // points: x, y, outx, outy, side, rides, kind   places: x, y, column, row
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufs[0]); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points), gl.STATIC_DRAW);
+        [["aPos", 2, 0], ["aOut", 2, 8], ["aWhat", 3, 16]].forEach(([n, size, off]) => { gl.enableVertexAttribArray(A(n)); gl.vertexAttribPointer(A(n), size, gl.FLOAT, false, 28, off); });
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufs[1]); gl.bufferData(gl.ARRAY_BUFFER, places, gl.STATIC_DRAW);
+        [["aBase", 0], ["aCell", 8]].forEach(([n, off]) => { gl.enableVertexAttribArray(A(n)); gl.vertexAttribPointer(A(n), 2, gl.FLOAT, false, 16, off); gl.vertexAttribDivisor(A(n), 1); });
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufs[2]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(index), gl.STATIC_DRAW);
+        count = index.length; copies = places.length / 4;
+      },
+      draw() { gl.bindVertexArray(vao); gl.drawElementsInstanced(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0, copies); },
+    };
+  }
+  // A line through points, as a strip of quads. Each point is pushed out both ways along the mean of its two edges'
+  // normals, stretched so the strip keeps its width round a bend.
+  function line(pts, closed, kind, rides, points, index) {
+    // Where a point that rides meets its twin on the floor, the edge between them has no length here: it is the
+    // pillar's upright side, so its normal is level.
+    const n = pts.length, first = points.length / 7, norm = (i, j) => { const x = pts[j][1] - pts[i][1], y = pts[i][0] - pts[j][0], l = Math.hypot(x, y); return l ? [x / l, y / l] : [rides[i] - rides[j], 0]; };
+    for (let i = 0; i < n; i++) {
+      const before = closed || i > 0 ? norm((i + n - 1) % n, i) : null, after = closed || i < n - 1 ? norm(i, (i + 1) % n) : null, a = before || after, b = after || before;
+      let x = a[0] + b[0], y = a[1] + b[1]; const l = Math.hypot(x, y); x /= l; y /= l; const k = 1 / (x * a[0] + y * a[1]);
+      // An open line's two ends reach half a width past their last point, as a round cap would: the shader multiplies
+      // this direction by the side, so the side is folded into the lengthwise part to cancel it.
+      const cap = before && after ? 0 : before ? 1 : -1, tx = -y * cap, ty = x * cap;
+      for (const side of [-1, 1]) points.push(pts[i][0], pts[i][1], x * k + side * tx, y * k + side * ty, side, rides[i], kind);
+    }
+    for (let i = 0; i < (closed ? n : n - 1); i++) { const a = first + 2 * i, b = first + 2 * ((i + 1) % n); index.push(a, a + 1, b, b, a + 1, b + 1); }
+  }
+  const pillars = mesh(), floor = mesh();
+  let rows = 0, data = null;
+
+  return {
+    gl,
+    // foot: the footprint's outline on screen relative to where a pillar stands, as its upper and lower halves (each
+    // running left to right) and the crease of its lid.   places: one record per pillar, back to front.
+    shape(foot, places, n, corners) {
+      const points = [], index = [], rim = [...foot.top, ...foot.bot.slice().reverse()], rides = rim.map((_, i) => i < foot.top.length ? 1 : 0), cx = rim.reduce((s, p) => s + p[0], 0) / rim.length, cy = rim.reduce((s, p) => s + p[1], 0) / rim.length;
+      // Screen y runs down, so the rim as given runs clockwise on screen and line() pushes outward on its +1 side.
+      for (let i = 0; i < rim.length; i++) points.push(rim[i][0], rim[i][1], 0, 0, 0, rides[i], 0);
+      for (let i = 1; i + 1 < rim.length; i++) index.push(0, i, i + 1);
+      line(rim, true, 1, rides, points, index); line(foot.crease, false, 2, foot.crease.map(() => 1), points, index);
+      pillars.load(points, index, places);
+      const fp = [], fi = []; line(corners, true, 3, [0, 0, 0, 0], fp, fi); floor.load(fp, fi, new Float32Array(4));
+      rows = n; data = new Float32Array(2 * n * n);
+      gl.activeTexture(gl.TEXTURE0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, n, n, 0, gl.RG, gl.FLOAT, data);
+    },
+    ramp(bytes) { gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 65, bytes.length / 260, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes); },
+    // ph: each pillar's height on screen, in drawing units.   tv: each pillar's tone, an index into the ramp.
+    paint({ ph, tv, pal, viewHeight, thin, thick, lids }) {
+      for (let k = 0; k < rows * rows; k++) { data[2 * k] = ph[k]; data[2 * k + 1] = tv[k]; }
+      gl.activeTexture(gl.TEXTURE0); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, rows, rows, gl.RG, gl.FLOAT, data);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      const plate = rgb(pal.plate); gl.clearColor(...plate, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform3f(U("uPlate"), ...plate); gl.uniform3f(U("uMid"), ...rgb(pal.mid)); gl.uniform3f(U("uEdge"), ...rgb(pal.edge));
+      gl.uniform2f(U("uView"), 400, viewHeight); gl.uniform1f(U("uPx"), canvas.width / 400); gl.uniform1f(U("uLids"), lids ? 1 : 0);
+      gl.uniform1f(U("uHalf"), thin / 2); floor.draw();
+      gl.uniform1f(U("uHalf"), thick / 2); pillars.draw();
+    },
+  };
+}
+
+// The page: controls, the worker that owns the water, and the pillars. Nothing here can write into the physics: the
+// page sends settings and gets back heights above sea level, already averaged down to rows.
+// Everything is drawn in millimetres at the tank's own scale (1000 mm across), with one exception: wave heights are
+// multiplied by `scale` first, because real ripples are fractions of a millimetre. A pillar stands
+//   cap + scale x wave   tall, where cap is `max displacement`: the drawn wave is held to within cap either side of
+// sea level, so a deep trough flattens on the floor and a high crest flattens at twice cap. The cut is in the picture
+// only; the water underneath is always 40 mm deep and never clipped.
+// Brightness shows that same capped displacement from sea level, so it is capped too.
+// Colour shows vertical velocity, like a Doppler shift: rising water is blue shifted, falling water red shifted.
+
+/* ---------- settings ---------- */
+const DEFAULTS = {
+  rows: Math.min(32, TANK), wall: 0.5,
+  rain: 2, wet: "off", drop: 5, dspread: 30, gspread: 30,
+  stiff: 100, damp: 5, cap: 50,
+  scale: 10, shimmer: 100, tint: 100, line: 6, gap: 20, theme: "dark",
+};
+const UNIT = { stiff: "%", rain: " /s", drop: " mm", cap: " mm", scale: " x", shimmer: "%", tint: "%", line: "% pitch", gap: "% pitch" };
+const PHYSICAL = ["rain", "drop", "dspread", "gspread", "stiff", "damp", "wall"];      // what the worker is told; the rest is picture
+const $ = (id) => document.getElementById(id), root = document.documentElement;
+const stage = $("stage"), canvas = $("c"), gpu = renderer(canvas);
+const set = { ...DEFAULTS }, KNOBS = Object.keys(DEFAULTS).filter((k) => typeof DEFAULTS[k] === "number");
+const STEPS = { rows: Array.from({ length: Math.log2(TANK) - 3 }, (_, i) => 16 << i), rain: [0.25, 0.5, 1, 2, 5, 10, 20, 50, 100], damp: [0, 50, 20, 10, 5, 2, 1, 0.5] };      // damping climbs from none to a 0.5 s decay
+$("rows").max = STEPS.rows.length - 1;                    // up to one pillar per node
+const toSlider = (k, v) => STEPS[k] ? STEPS[k].reduce((b, x, i, a) => Math.abs(x - v) < Math.abs(a[b] - v) ? i : b, 0) : v, fromSlider = (k) => STEPS[k] ? STEPS[k][+$(k).value] : +$(k).value;
+const REV = "1", hash = new URLSearchParams(location.hash.slice(1)), q = hash.get("rev") === REV ? hash : new URLSearchParams();      // addresses from another revision are ignored
+for (const k of KNOBS) if (q.has(k) && Number.isFinite(+q.get(k))) { $(k).value = toSlider(k, +q.get(k)); set[k] = fromSlider(k); }
+if (["dark", "light"].includes(q.get("theme"))) set.theme = q.get("theme");
+if (["on", "off"].includes(q.get("wet"))) set.wet = q.get("wet");
+
+/* ---------- the water, in its worker ---------- */
+const CORE = $("core").textContent, worker = new Worker(URL.createObjectURL(new Blob([CORE], { type: "text/javascript" })));
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const physical = () => { const o = { calm: still.matches }; for (const k of PHYSICAL) o[k] = set[k]; if (set.wet !== "on") o.rain = 0; return o; };      // the rain switch keeps the rate and stops the drops
+const stat = { steps: 0, draws: 0, ms: 0, drawMs: 0 };
+let loop, cam, view = null, latest = null, drawn = null, busy = 0, awake = false, stale = true, repaint = true, paused = false, dead = false, acc = 0, nextId = 1;
+const waiting = new Map();
+// One way to fail: stop the water, stop drawing, and say why once.
+function fail(why) { if (dead) return; dead = true; worker.terminate(); canvas.remove(); $("read").textContent = "stopped: " + why; console.error("pitter-patter stopped: " + why); }
+worker.onmessage = (e) => {
+  const m = e.data;
+  if (m.t === "frame") { busy--; latest = m; awake = m.active; stat.steps += m.n; if (m.n) stat.ms += (m.ms - stat.ms) * 0.05; }
+  const w = waiting.get(m.id); if (w) { waiting.delete(m.id); w(m); }
+  loop.wake();
+};
+worker.onerror = (e) => fail("worker: " + e.message);
+const call = (m) => new Promise((done) => { m.id = nextId++; waiting.set(m.id, done); if (m.t === "step") busy++; worker.postMessage(m); });
+const tell = (m) => { worker.postMessage(m); poke(); };
+const poke = () => { awake = true; stale = true; loop.wake(); };
+
+/* ---------- pillars ---------- */
+const EXT = 126, PAD = 6, MM = EXT / 1000;                 // drawing units across the tank, and per millimetre
+const TOP = 200, WARM = [255, 158, 61], COOL = [61, 165, 255], TINTS = 8, SWIFT = 300;      // the view's ceiling in mm; the colours of falling and rising water; tint steps each way; the drawn speed in mm/s that gives full colour (colour up to 100% is its strength, past 100% it lowers this speed)
+const BASE = 0.35;                                         // brightness of water at sea level (0 dark, 1 bright); it reaches full dark or bright at the cap
+let VH = 320, up, pal, ph, tv;
+function frameView() {                                     // the view holds the floor and a fixed ceiling, and nothing can be drawn outside them
+  const H = TOP * MM, pts = [];
+  for (const x of [-PAD, EXT + PAD]) for (const y of [-PAD, EXT + PAD]) pts.push([x, y, 0]);
+  pts.push([0, 0, H], [0, EXT, H], [EXT, 0, H]);
+  cam = camera(Math.PI / 4, 0.5, 388 / ((EXT + 2 * PAD) * Math.SQRT2));
+  const ys = pts.map((a) => cam.to(...a)[1]);
+  VH = Math.max(...ys) - Math.min(...ys) + 12;
+  cam.centre(pts, 200, VH / 2); up = cam.rise;
+}
+// A square with rounded corners on the floor, as a ring of points, each quarter turn cut into `cuts` pieces.
+function ring(x0, y0, x1, y1, r, cuts) {
+  const out = [];
+  [[x1 - r, y1 - r], [x0 + r, y1 - r], [x0 + r, y0 + r], [x1 - r, y0 + r]].forEach(([cx, cy], c) => { for (let i = 0; i <= cuts; i++) { const t = (c + i / cuts) * Math.PI / 2; out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); } });
+  return out;
+}
+// The ring as the eye sees it, split where it is widest: its upper and lower halves, each running left to right.
+function halves(pts) {
+  const at = pts.map((p) => cam.to(p[0], p[1], 0)), n = at.length; let l = 0, r = 0;
+  at.forEach((p, i) => { if (p[0] < at[l][0]) l = i; if (p[0] > at[r][0]) r = i; });
+  const walk = (a, z) => { const out = []; for (let i = a; ; i = (i + 1) % n) { out.push(at[i]); if (i === z) return out; } };
+  const a = walk(l, r), z = walk(r, l).reverse(), mean = (c) => c.reduce((s, p) => s + p[1], 0) / c.length;
+  return mean(a) < mean(z) ? [a, z] : [z, a];
+}
+// One pillar per block of nodes, standing on the floor. A pillar is one footprint slid up the screen, so its outline is
+// worked out once. They are drawn from the back, a diagonal at a time: pillars on one diagonal never cover each other.
+function layout() {
+  frameView();
+  const N = set.rows, cell = EXT / N, places = new Float32Array(4 * N * N); ph = new Float32Array(N * N); tv = new Uint16Array(N * N); drawn = new Float32Array(N * N);
+  for (let d = 0, n = 0; d <= 2 * (N - 1); d++) for (let i = Math.max(0, d - N + 1); i <= Math.min(d, N - 1); i++, n++) { const j = d - i, p = cam.to(i * cell, j * cell, 0); places.set([p[0], p[1], i, j], 4 * n); }
+  // The footprint: a rounded square inside its cell, and a second ring a little inside it whose near half is the
+  // crease of the pillar's lid. Small pillars get fewer cuts per corner; nothing that small shows the difference.
+  const f = cell * (1 - set.gap / 100), o = (cell - f) / 2, r = f * 0.236, b = f * 0.082, cuts = N > 64 ? 3 : N > 32 ? 5 : 8, c0 = cam.to(0, 0, 0), rel = (a) => a.map((p) => [p[0] - c0[0], p[1] - c0[1]]);
+  const [top, bot] = halves(ring(o, o, o + f, o + f, r, cuts)), [, near] = halves(ring(o + b, o + b, o + f - b, o + f - b, r - b, cuts));
+  gpu.shape({ top: rel(top), bot: rel(bot), crease: rel(near) }, places, N, [[0, 0], [EXT, 0], [EXT, EXT], [0, EXT]].map((p) => cam.to(p[0], p[1], 0)));
+  resize();
+}
+// Each pillar's height in mm, with its displacement capped, and its brightness and colour. Brightness follows
+// displacement from sea level along an S curve centred on 0: shimmer is its steepness (alpha), so a small ripple near
+// sea level changes the tone more than the same change at a peak, where the curve has flattened. At shimmer 0 the curve
+// is a straight line. Colour follows vertical velocity, which is a quarter cycle away from height: the rising face of a
+// wave is cool (blue) and the falling face warm (amber), so the way a ring is travelling can be read. Velocity is not
+// capped: a pillar flattened at the cap still shows the true colour of the water moving under it.
+function sample() {
+  const N = set.rows, cap = set.cap, gain = 1000 * set.scale, alpha = set.shimmer / 100 * 6, norm = alpha > 0.01 ? 1 / Math.tanh(alpha) : 0, scale = MM * up, { h, v } = view, swift = gain / SWIFT * Math.max(1, set.tint / 100), turn = 1 / Math.tanh(2);
+  let sum = 0;
+  for (let k = 0; k < N * N; k++) {
+    const wave = gain * h[k], held = wave > cap ? cap : wave < -cap ? -cap : wave, tall = cap + held;      // the drawn displacement, capped both ways
+    drawn[k] = tall; ph[k] = tall * scale; sum += wave + v[k];
+    const x = held / cap, c = norm ? Math.tanh(alpha * x) * norm : x;
+    const y = swift * v[k], tint = Math.round(TINTS * Math.tanh(2 * (y > 1 ? 1 : y < -1 ? -1 : y)) * turn) + TINTS;
+    tv[k] = tint * 65 + Math.round(64 * (BASE + (c > 0 ? 1 - BASE : BASE) * c));
+  }
+  return Number.isFinite(sum);                             // one bad number anywhere poisons the sum
+}
+function colours() {
+  root.dataset.theme = set.theme;
+  const s = getComputedStyle(root); pal = Object.fromEntries(["plate", "hi", "edge", "mid", "lo"].map((k) => [k, s.getPropertyValue("--" + k).trim()]));
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), a = rgb(pal.mid), b = rgb(pal.hi), ramp = [];
+  // 17 tints by 65 tones: grey in the middle row, cooler for rising water, warmer for falling
+  for (let t = -TINTS; t <= TINTS; t++) { const hue = t > 0 ? COOL : WARM, m = Math.abs(t) / TINTS * Math.min(1, set.tint / 100); for (let i = 0; i <= 64; i++) ramp.push(...a.map((v, k) => { const g = v + (b[k] - v) * i / 64; return Math.round(g + (hue[k] - g) * m); }), 255); }
+  gpu.ramp(new Uint8Array(ramp));
+}
+function draw() {
+  const t0 = performance.now(), css = canvas.clientWidth / 400, pitch = EXT / set.rows * cam.scale;
+  if (!sample()) return fail("the water returned a number that is not finite");
+  gpu.paint({ ph, tv, pal, viewHeight: VH, thin: Math.max(0.8 / css, 0.1), thick: Math.max(set.line / 100 * pitch, 0.35 / css), lids: pitch * 1.414 * css > 9 });
+  stat.draws++; stat.drawMs += (performance.now() - t0 - stat.drawMs) * 0.05;
+}
+function resize() {
+  const v = $("view"), w = Math.max(200, Math.min(v.clientWidth - 16, (v.clientHeight - 16) * 400 / VH)), t = w * VH / 400;
+  stage.style.width = w + "px"; stage.style.height = t + "px";
+  const d = Math.min(devicePixelRatio || 1, 4096 / w, 4096 / t);
+  canvas.width = Math.round(w * d); canvas.height = Math.round(t * d); repaint = true; loop?.wake();
+}
+
+/* ---------- controls ---------- */
+// The water has two settings, stiffness and damping, and one for the picture: max displacement. The page shows the
+// output, not the simulation.
+function show() {
+  // Stiffness is gravity, as a percent of Earth's. Damping is the time for a wave to fall to 1/e.
+  // The two spreads are shown as what they come to: the standard deviation of drop size in mm and of the gap between
+  // drops in seconds. Each is held as a share of its mean (0 to 50%, so nothing can go negative), and the cut at 2
+  // deviations leaves 0.88 of the nominal figure, which is the number shown.
+  const sizeSd = 0.88 * set.dspread / 100 * set.drop, gapSd = set.wet === "on" ? 0.88 * set.gspread / 100 / set.rain : 0;
+  const said = { dspread: `${sizeSd.toFixed(2)} mm`, gspread: set.wet === "on" ? `${gapSd >= 0.1 ? gapSd.toFixed(2) : gapSd.toPrecision(2)} s` : "no rain", damp: set.damp ? set.damp + " s" : "none" };
+  for (const k of KNOBS) { $(k).value = toSlider(k, set[k]); $(k).nextElementSibling.textContent = said[k] ?? set[k] + (UNIT[k] || ""); }
+  $("theme").textContent = set.theme === "light" ? "dark" : "light";
+  $("wet").textContent = "rain: " + set.wet; $("wet").setAttribute("aria-pressed", set.wet === "on");
+}
+const save = () => history.replaceState(null, "", "#" + new URLSearchParams({ rev: REV, ...set }));
+const changed = () => { show(); save(); tell({ t: "set", set: physical() }); repaint = true; };
+const LAID = new Set(["rows", "gap"]);
+for (const k of KNOBS) $(k).addEventListener("input", () => { set[k] = fromSlider(k); if (LAID.has(k)) layout(); if (k === "tint") colours(); changed(); });
+$("theme").onclick = () => { set.theme = set.theme === "light" ? "dark" : "light"; colours(); changed(); };
+$("wet").onclick = () => { set.wet = set.wet === "on" ? "off" : "on"; changed(); };
+$("calm").onclick = () => tell({ t: "still" });
+const newSeed = () => hash.has("seed") && Number.isFinite(+hash.get("seed")) ? +hash.get("seed") : (Date.now() & 0xffffff) + 1;
+$("reset").onclick = () => { Object.assign(set, DEFAULTS); colours(); layout(); tell({ t: "reset", seed: newSeed() }); changed(); };
+still.addEventListener("change", changed);
+// Press and hold the water to push it down under the finger, drag to move the push, let go to release it. Every pointer
+// is its own finger, so several can press at once on a touch screen. A press that began on the water is followed
+// wherever it goes, so the window listens for its moves and its end.
+const held = new Set(), clamp01 = (v) => v < 0 ? 0 : v > 1 ? 1 : v;
+const spot = (e) => { const r = stage.getBoundingClientRect(), w = cam.from((e.clientX - r.left) / r.width * 400, (e.clientY - r.top) / r.height * VH, set.cap * MM); return [w[0] / EXT, w[1] / EXT]; };
+stage.addEventListener("pointerdown", (e) => {
+  const [x, y] = spot(e); if (x < 0 || x > 1 || y < 0 || y > 1) return;
+  e.preventDefault(); held.add(e.pointerId); tell({ t: "press", id: e.pointerId, x, y });
+});
+addEventListener("pointermove", (e) => { if (held.has(e.pointerId)) { const [x, y] = spot(e); tell({ t: "press", id: e.pointerId, x: clamp01(x), y: clamp01(y) }); } });
+for (const end of ["pointerup", "pointercancel"]) addEventListener(end, (e) => { if (held.delete(e.pointerId)) tell({ t: "lift", id: e.pointerId }); });
+stage.addEventListener("contextmenu", (e) => e.preventDefault());
+
+/* ---------- the frame ---------- */
+// The frame loop runs only while there is something to do: frame() says whether it wants another, and wake() starts
+// it again. The browser calls no frames in a hidden tab, so a hidden page takes no steps.
+function ticker(frame) {
+  let pending = 0, last = 0;
+  const tick = (now) => { pending = 0; const dt = last ? (now - last) / 1000 : 0; last = now; if (frame(dt)) pending = requestAnimationFrame(tick); else last = 0; };
+  return { wake() { if (!pending && !dead) pending = requestAnimationFrame(tick); } };
+}
+// The water steps 60 times a second of real time, one step per request, at most two requests in flight. When the worker
+// says nothing is happening the page stops asking, and stops drawing.
+function frame(dt) {
+  if (dead) return false;
+  if (!paused && busy < 2) {
+    acc = Math.min(acc + Math.min(dt, 0.05), 3 / 60);
+    if (awake && acc >= 0.5 / 60) { acc -= 1 / 60; call({ t: "step", n: 1, rows: set.rows }); stale = false; }
+    else if (!awake && stale) { call({ t: "step", n: 0, rows: set.rows }); stale = false; }
+  }
+  if (latest && latest.rows === set.rows) { view = latest; latest = null; repaint = true; }
+  if (view && view.rows === set.rows && repaint) { draw(); repaint = false; }
+  if (!dead) $("read").textContent = `step ${stat.ms.toFixed(1)} ms, draw ${stat.drawMs.toFixed(1)} ms${awake ? "" : ", still"}`;
+  return awake || busy > 0 || stale;
+}
+loop = ticker(frame);
+
+colours(); show(); layout();
+worker.postMessage({ t: "set", set: physical() }); worker.postMessage({ t: "reset", seed: newSeed() });
+loop.wake();
+new ResizeObserver(resize).observe($("view"));
+
+}</script>
+</body>
+</html>
