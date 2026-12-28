@@ -31,29 +31,19 @@ Needs Docker and Python 3 on the host, and nothing else: no Rust, no Node. The b
 ## Test
 
 ```
+python3 test/oracle/fields.py          # once, with a Python that has numpy: the oracle's fields, into test/out/
 python3 test/run.py                    # every check, against the product
 python3 test/run.py --solver scalar    # against the same Rust without vectors
 python3 test/run.py --solver js        # against the JavaScript baseline solver
 python3 test/run.py t02 t14            # only checks whose names contain these
-python3 test/run.py p12_prototype      # check 12 on the prototype's own page, for the baseline
-python3 test/sides.py                  # prototype pictures beside product pictures, after t20 has run
 ```
 
 Needs Chrome at its usual place on macOS. Each check gets its own headless Chrome (device scale 2, window 1400 by 900)
 and up to 100 s. Three run at a time; the timed ones (`t12`, `b01`, `b02`, `b03`) run after the rest, one at a time. A full
 run takes about three and a half minutes and writes `test/out/results-<solver>.txt`; pictures land in `test/out/`.
 
-**Private inputs.** `test/local.env` (ignored by git) gives the runner four paths, one `NAME=path` per line:
-
-| Name | What | Needed by |
-|---|---|---|
-| `ORACLE_FIELDS` | the oracle's reference fields, a script that defines `REF` | `t01`, `t02`, `t05`, `s02` |
-| `PROTOTYPE` | the prototype's built page | `t21`, `p12_prototype` |
-| `PROTOTYPE_SHOTS` | a directory of the prototype's pictures | `test/sides.py` |
-| `SEAL` | a sha256 list of files that must not have changed | the seal line at the top and bottom of every run |
-
-A check whose input is missing reports `NOT RUN`. Until the oracle is published (`docs/BACKLOG.md`, Open decisions), a
-fresh clone can run the behaviour checks and the benches and nothing that touches physics.
+**The oracle's fields.** `t01`, `t02`, `t05`, and `s02` read `test/out/refs.js`, which `test/oracle/fields.py` writes in
+about 7 s. Without it they report `NOT RUN`, which is not a pass.
 
 </test>
 
@@ -112,11 +102,10 @@ The 0.000003 percent is the reference fields' own precision: they are stored as 
 
 ### Parity with the prototype
 
-`t21`: one script, same seed, run on the prototype's page and on the product's. Three scenes (one drop at 0.6 s; rain at
-20 a second after 4 s at 32 rows; the same at 64 rows), 6144 pillars in all. Height in mm, height on screen, and tone
-index were **identical for every pillar**: largest difference 0, on all three builds of the solver. So the Rust field,
-the camera, and the per-pillar arithmetic reproduce the prototype's exactly; what differs is only how the lines are
-rasterised.
+Measured during the port and not repeatable from this repository: the prototype is not part of it, and the check
+(`t21`) was retired with it. One script, same seed, ran on the prototype's page and on the product's. Three scenes (one
+drop at 0.6 s; rain at 20 a second after 4 s at 32 rows; the same at 64 rows), 6144 pillars in all. Height in mm, height
+on screen, and tone index were **identical for every pillar**: largest difference 0, on all three builds of the solver.
 
 ### Behaviour
 

@@ -106,8 +106,6 @@ tags, shortest-complete prose, real paths.
 ## Git conventions
 
 - Commit and push only on the owner's word.
-- Private working material (the prototype, the oracle until it is published, handoff notes) stays out of git through
-  the local exclude file, not through `.gitignore`, so tracked files never name it.
 - No personal details, credentials, or machine-specific paths in tracked files. This repo is meant to become public.
 
 </git>

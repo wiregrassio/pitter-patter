@@ -161,12 +161,9 @@ Format: **Question** (as the builder read it). **Chose.** **Assumed** (unstated 
 - **Assumed:** invisible at that size; it is a cost knob, not a look.
 - **Flips if:** `t12` shows the vertex count does not matter, in which case use 8 everywhere and delete the rule.
 
-## D16. Private paths reach the tests through an ignored local file
+## D16. Where the checks find the oracle's fields (replaced by D29)
 
-- **Question:** the checks need the oracle's reference fields, and tracked files may not name where they are.
-- **Chose:** `test/local.env`, ignored by git, holds the paths. The runner reads it. A check whose input is missing
-  reports "NOT RUN" and counts as not passed.
-- **Flips if:** the owner publishes the oracle (an open decision); then the paths become tracked defaults.
+- **Chose:** a local file of paths, while the oracle sat outside the repository. D29 tracks the oracle and removes it.
 
 ## D17. The product is the vector build; one source serves both
 
@@ -214,12 +211,9 @@ Format: **Question** (as the builder read it). **Chose.** **Assumed** (unstated 
 - **Chose:** each open line reaches half its width past its last point. Closer to the prototype by eye; not identical.
 - **Flips if:** the owner sees it in the side-by-sides. A true round cap is a few more triangles.
 
-## D21. The handoff note was not deleted
+## D21. A working note kept until phase 1 was judged (closed)
 
-- **Question:** the handoff says "delete when phase 1 is done". Is phase 1 done?
-- **Chose:** leave it. The last gate of phase 1 is the owner's eye on the side-by-side pictures, and the note is the only
-  place the private paths are written down for the next session.
-- **Flips if:** the owner says phase 1 is done.
+- **Chose:** keep a handoff note until the owner had seen the result. Since removed.
 
 ## D22. Timing the prototype today instead of quoting it
 
@@ -278,12 +272,26 @@ Format: **Question** (as the builder read it). **Chose.** **Assumed** (unstated 
 - **Measured:** 60 steps and 60 frames a second at 256 rows (`docs/OPERATION.md`).
 - **Flips if:** a phone cannot hold 256 rows; then the far end becomes a setting of the build or the device.
 
-## D27. A running side-by-side beside the stills
+## D27. A running side-by-side with the prototype (removed by D29)
 
-- **Question:** the owner opened the side-by-side page and saw nothing move. It was seven pairs of still pictures.
-- **Chose:** keep the stills and have `test/sides.py` also write `test/out/live.html`: the prototype's page and the
-  product's in two frames, each with its own controls. Generated and ignored, like the stills.
-- **Assumed:** two pages in one window are for the eye only. Each has its own rain and clock, and each one's timings
-  read higher than alone.
+- **Chose:** a generated page showing the prototype and the product running beside each other, for the owner's eye.
+  Removed with the prototype.
+
+## D28. Apache-2.0 (owner)
+
+- **Question:** the repository had no license and is about to be public.
+- **Chose (owner, 2026-12-28):** Apache-2.0, the license of the sibling Rust projects. `LICENSE` at the root, named in
+  `README.md` and in the crate's manifest.
+## D29. The oracle is tracked; the prototype and its checks are retired (owner)
+
+- **Question:** the oracle and the prototype sat outside the repository, so a clone could not run the physics checks and
+  the docs pointed at things a reader could not find.
+- **Chose (owner, 2026-12-28):** the oracle moves to `test/oracle/` (its two header lines reworded, nothing else), with a
+  script that writes the fields the checks use; numpy is the price of running the tests. The prototype stays out, so
+  the parity check, the prototype's frame-rate baseline, the side-by-side pages, and the hash seal are removed.
+- **Checked:** the generated fields equal the ones used throughout the build, value for value.
+- **Lost:** nothing now holds the three solver builds to the same bits, or the picture's numbers to the prototype's.
+  Both held when last measured (`docs/OPERATION.md`). Earlier entries that name those checks describe the build as it
+  was.
 
 </log>

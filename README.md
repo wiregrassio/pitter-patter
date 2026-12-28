@@ -6,17 +6,18 @@ from the actual equations and not faked.
 
 **Status: phase 1 of 4.** The water runs: a 1 m tank with walls, rain, and a press, as one page that opens from disk,
 drawn at anything from 16 by 16 pillars to one pillar for each of the solver's 65,536 nodes. The
-solver is Rust compiled to WebAssembly and the picture is hand-written WebGL2, a port of a private JavaScript prototype
-with nothing added. Not built yet: the wrapped field that scrolls with a page, the pointer's wake, and the packaged
+solver is Rust compiled to WebAssembly and the picture is hand-written WebGL2, ported from an earlier JavaScript
+prototype. Not built yet: the wrapped field that scrolls with a page, the pointer's wake, and the packaged
 custom element. There is nothing to install today.
 
 ## Why it is different
 
 Most ripple effects on the web average each point with its neighbours. That gives rings, but every wave travels at one
 speed, which real water never does. Pitter-Patter treats the surface as what it is, a sum of waves, and moves each one
-forward exactly on every step. The result is checked against an independent reference solver: wave frequencies agree
-to better than 0.00001 percent and the full field after a raindrop to 0.000003 percent rms (`docs/OPERATION.md` has the
-numbers and how they were taken).
+forward exactly on every step.
+
+The aim is water that feels real when you watch it, as accurate as is practical in a browser. It is not a fluid
+dynamics code and does not try to be one.
 
 ## The ideas
 
@@ -36,8 +37,9 @@ python3 test/run.py           # every check, in headless Chrome
 python3 build.py --tank 512   # the same page on a tank of another size: any power of two from 16 up
 ```
 
-Needs Docker, Python 3, and Chrome; nothing is installed on the host. The physics checks also need the oracle's
-reference fields, which are not in this repository yet, and say so when they cannot run. Details: `docs/OPERATION.md`.
+Needs Docker, Python 3, and Chrome; nothing is installed on the host. The physics checks compare against a small
+reference solver in Python (`test/oracle/`), which needs numpy: run `python3 test/oracle/fields.py` once first. Details:
+`docs/OPERATION.md`.
 
 ## Documents
 
@@ -54,4 +56,4 @@ Linear water of even depth. No splashes, no breaking waves, no objects. See `doc
 
 ## License
 
-Not yet chosen.
+Apache-2.0. See `LICENSE`.

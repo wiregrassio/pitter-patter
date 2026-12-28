@@ -30,7 +30,7 @@ pointers, pages, or time.
   `TANK` environment variable (`build.py --tank`); anything else fails the build. Only 256 is checked against the oracle.
 - **No guards.** Arguments are not validated. `tune` must be called first.
 - **Same bits with and without vectors.** The lane type rounds each lane as a lone `f64`. Keep the order of operations
-  the same in both, and do not use fused multiply-add: the parity check (`t21`) compares fields exactly.
+  the same in both, and do not use fused multiply-add. This was checked bit for bit during the port; no check holds it now.
 - **Compiled only in the container** (`build.py`). Nothing Rust is installed on the host.
 - The exports are documented in `docs/INTERFACE.md`; change both together. `web/solver.js` repeats the field's size.
 </contracts>

@@ -1,7 +1,7 @@
 # Design
 
-Mechanism and rationale, as built at the end of phase 1: the walled tank, rain, and the press, a port of the private
-JavaScript prototype with nothing added. What later phases add or change is tagged `[PROPOSED]`, and each open choice has
+Mechanism and rationale, as built at the end of phase 1: the walled tank, rain, and the press, ported from an earlier
+JavaScript prototype. What later phases add or change is tagged `[PROPOSED]`, and each open choice has
 an entry in `docs/BACKLOG.md`. Laws are `docs/PHILOSOPHY.md` by number. The contract
 surface is `docs/INTERFACE.md`.
 
@@ -144,7 +144,7 @@ the screen: the upper half of its footprint's silhouette rides at the pillar's h
 and the fill between them hides what stands behind. Pillars are drawn from the back, a diagonal at a time, so there is no
 depth buffer. A line is a strip one pixel wider than itself; the fragment's distance from the line's centre gives its
 coverage, capped so a line thinner than a pixel never covers one whole. Height, brightness, and tone per pillar are
-computed on the page exactly as the prototype computed them, and the same numbers come out (`t21`). A fallback renderer
+computed on the page exactly as the prototype computed them. A fallback renderer
 is undecided and not built (`docs/BACKLOG.md`). The reason to leave Canvas 2D: drawn in painter's order it was at its
 limit at 128 rows (`docs/OPERATION.md`).
 
@@ -174,9 +174,9 @@ one frame more), and how a touch that scrolls the page relates to a wake. Each i
 
 Three kinds of claim, three kinds of check.
 
-**Physics against the oracle** (law 1). The oracle is an independent solver in Python with numpy. It is not in this
-repository yet (`docs/BACKLOG.md`, Open decisions); the runner is told where its reference fields are by a local file,
-and a check without them reports that it did not run. `t01` and `t05` drive the solver alone, on a document with none of
+**Physics against the oracle** (law 1). The oracle is a second solver, in Python with numpy (`test/oracle/reference.py`):
+the same equations, written separately. `test/oracle/fields.py` runs it and writes its fields for the checks; a check
+without them reports that it did not run. `t01` and `t05` drive the solver alone, on a document with none of
 the page's code. Energy is summed by the check from the field, with the check's own transform.
 
 | Check | Pass |
@@ -200,12 +200,10 @@ the page's code. Energy is summed by the check from the field, with the check's 
 Run in headless Chrome by a Python runner; there is no Node on the build machine.
 
 **The look** (`t20`): pictures, judged by the owner's eye. A different rasteriser will not match the prototype pixel for
-pixel, so parity of the picture is a human verdict on side-by-side shots, never a pixel diff the builder can tune toward.
+pixel, so parity of the picture was a human verdict, never a pixel diff the builder can tune toward.
 
-**Parity with the prototype** (`t21`). One script runs unchanged on the prototype's page and on the product's, with the
-same seed, and the runner compares what each handed its picture for every pillar: height in mm, height on screen, tone.
-Pass is no tone differing and no height differing by 0.001 mm. This is not a physics check (the oracle is that); it is
-the evidence that the port changed nothing.
+**Parity with the prototype** was checked during the port, pillar for pillar, and the check was retired with the
+prototype (`docs/OPERATION.md` has what it found).
 
 **Step time** (`b01`, `b02`) is measured, not passed or failed: the solver alone, and inside the page's worker.
 

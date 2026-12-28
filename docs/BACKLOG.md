@@ -30,14 +30,15 @@ Done when:
 - Every check in `docs/DESIGN.md`, Verification, passes against the new build, thresholds unchanged: `t01` waves, `t02` drop field, `t05`
   energy and decay, `t10` spreads, `t11` every control at both ends, `t12` frame rate, `t13` flat and asleep, `t14` press.
 - The solver alone, with no page, matches the oracle fields.
-- Side-by-side pictures of old and new exist for the owner to judge (`t20`).
+- Pictures of old and new, side by side, for the owner to judge (`t20`).
 - Step time old against new, draw time, and file sizes are measured and recorded.
 
 Status, with numbers in `docs/OPERATION.md`:
 - Every check passes on the product build, thresholds unchanged, and on the scalar and JavaScript builds of the solver.
 - The solver alone matches the oracle's fields (`s02`).
-- What the picture is handed matches the prototype's pillar for pillar, exactly (`t21`).
-- Side-by-side pictures exist (`python3 test/sides.py`). The owner ran the product on 2026-12-25 and called the look
+- What the picture is handed matched the prototype's pillar for pillar, exactly, when the two were compared during the
+  port. The prototype and that check are not in this repository.
+- The owner ran the product on 2026-12-25 and called the look
   good; a point-by-point verdict against the prototype's pictures was not given. Known differences a close look will
   find: line joins and ends are not Canvas 2D's round ones, and the background is opaque.
 - Added after parity, on the owner's word: the rows control reaches 256, one pillar per node (the prototype stopped at
@@ -66,7 +67,7 @@ owner has tuned wake strength and stone size by eye.
 
 ### Phase 4: the package
 
-The custom element as one file, a demo page with the controls, a README with measured numbers, a license, the oracle published.
+The custom element as one file, a demo page with the controls, a README with measured numbers.
 
 Done when: a stranger can add one script and one tag to a page and get the backdrop, and every number in the README is in
 `docs/OPERATION.md` with its conditions.
@@ -83,9 +84,7 @@ these wait until the phase that needs them. Do not raise them early. Until one i
 
 | Decision | Recommendation | Why it is open |
 |---|---|---|
-| License | Apache-2.0 | Not chosen. Needed before the first public push. |
-| Walls after the field wraps | Delete | Two boundary modes are two products (law 4). The walled tank would survive only in the private prototype. |
-| Publishing the oracle | Track the oracle and a script that regenerates its reference fields, before phase 4 | The prototype and the oracle are private and outside this repository, so a clone cannot run the physics checks or the parity check: they report `NOT RUN`. The claims rest on the oracle; putting a copy in a tracked path is the owner's act, not the builder's. |
+| Walls after the field wraps | Delete | Two boundary modes are two products (law 4). The walled tank would not survive. |
 | Renderer fallback | None | The owner will come back to this. Not before phase 4. |
 | Shimmer and colour ranges | 0 to 100 with 50 where 100 is today | Asked and not yet answered. A relabel: the look at default is unchanged. |
 | The JavaScript baseline solver | Keep, under `test/baseline/` | It makes the Rust-against-JavaScript number reproducible and is a second implementation for the checks. It is also a second solver to keep in step (`docs/DECISIONS.md`, D06). |
@@ -213,7 +212,7 @@ In an earlier prototype, cut on purpose. Objects as wave sources are reopened by
 
 None known. Things a reader might take for defects, and are not:
 
-- A clone without the oracle's reference fields cannot run `t01`, `t02`, `t05`, `s02`, or `t21`. See Open decisions.
+- `t01`, `t02`, `t05`, and `s02` report `NOT RUN` until `test/oracle/fields.py` has been run once (it needs numpy).
 - The step time the page shows is higher than the solver's back-to-back time (`docs/OPERATION.md`).
 
 </defects>

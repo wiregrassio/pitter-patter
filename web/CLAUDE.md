@@ -23,9 +23,7 @@ the text of a Web Worker, the rest becomes the page's script. Plain JavaScript a
 
 - **The page never holds the field.** It gets `rows` by `rows` heights and velocities and nothing else. Display settings
   act on that copy (law 3).
-- **`sample` and `colours` are the prototype's arithmetic, exactly.** `t21` compares their output with the prototype's,
-  pillar for pillar. A change to the look is the owner's decision, and `t21` will fail until the prototype is no longer
-  the reference.
+- **`sample` and `colours` are the prototype's arithmetic, exactly.** A change to the look is the owner's decision.
 - **One way to fail:** `fail` in `page.js`. No `catch` that continues, no fallback renderer, no fallback solver.
 - **Each `/*HOOK*/` slot is filled only by the test build** (`test/hook_page.js`, `test/hook_world.js`). The shipped page
   has no door into the field, and its script leaves no globals.

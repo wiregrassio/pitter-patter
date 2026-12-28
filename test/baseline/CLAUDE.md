@@ -16,7 +16,7 @@ timed against (`--solver js`) and as a second implementation the same checks run
 <contracts>
 ## Contracts
 
-- **Same verbs, same order of arithmetic as `solver/src/`.** The two produce the same field to the last bit; `t21` passes
-  on both. A change to the physics is made in both or the baseline is retired.
+- **Same verbs, same order of arithmetic as `solver/src/`.** The two produced the same field to the last bit when compared
+  during the port; no check holds them to that now. A change to the physics is made in both or the baseline is retired.
 - Not a fallback. No build of the product includes it.
 </contracts>
